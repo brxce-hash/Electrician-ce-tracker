@@ -69,7 +69,7 @@ footer{margin-top:36px;font-size:14px;color:var(--mute);border-top:1px solid var
 <a class="btn" href="https://forms.gle/9B8QsBpoSuxRTqqcA" target="_blank" rel="noopener">Request your state</a>
 </section>
 <footer>
-<p>Your entries stay in your browser. This page does not save or send them.</p>
+<p>Your entries stay in your browser. This page does not save or send them. It does count visits using Cloudflare Web Analytics, which does not use cookies.</p>
 <p>For information only, not legal advice. Rules change, so confirm with your state agency before you rely on this. This site is not affiliated with any state agency. Rules last checked in December 2026 against the sources linked in your results.</p>
 </footer>
 </main>
@@ -144,5 +144,6 @@ if(ics)$("ics").addEventListener("click",function(){download(ics);});
 $("out").scrollIntoView();
 });
 </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c47f9170abba4137b69b0ff81d78481b"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
