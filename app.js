@@ -1,8 +1,8 @@
 /*LOGIC*/
 const RULES={
 CA:{name:"California",kind:"certification",required:32,
-notes:["California certification renews every 3 years. You need 32 hours of further electrical education from a DIR-approved provider, relevant to your certification type.","The same hours can count toward more than one certification category.","When you renew, you also certify under penalty of perjury that you worked 2,000 hours in the industry in the previous 3 years."],
-sources:[["DIR electrician certification forms","https://www.dir.ca.gov/DLSE/ECU/ECUCertforms.htm"],["California Code of Regulations, Title 8, section 291.5","https://dir.ca.gov/t8/291_5.html"]]},
+notes:["California certification renews every 3 years. You need 32 hours of further electrical education relevant to your certification type, from a provider on DIR's approved list. DIR says it cannot process an application if the provider is not on its list.","Your renewal application must be postmarked on or before the expiration date on your card. DIR accepts renewals up to 1 year early, once your 32 hours are done.","DIR says a reminder notice may not be sent, so go by the date on your card.","The renewal fee is $100 per certificate, paid by check or money order to DIR - Electrician Certification Fund.","The same hours can count toward more than one certification category.","When you renew, you also certify under penalty of perjury that you worked 2,000 hours in the industry in the previous 3 years."],
+sources:[["DIR electrician certification FAQs","https://dir.ca.gov/dlse/ECU/ecu_faq.htm"],["DIR electrician certification forms","https://www.dir.ca.gov/DLSE/ECU/ECUCertforms.htm"],["California Code of Regulations, Title 8, section 291.5","https://dir.ca.gov/t8/291_5.html"]]},
 TX:{name:"Texas",kind:"license",required:4,
 notes:["Texas requires 4 hours of CE before each license renewal, from a TDLR-registered provider.","The courses must be taken during the term of the license you are renewing. Taking the same course twice does not count.","The 4 hours must cover the National Electrical Code, Texas electrician law, Texas administrative rules, and NFPA 70E electrical safety. TDLR says 4 hours of NEC only is not enough: you need an added course of at least 1 hour in law, rules, or 70E.","Holding more than one license type does not add hours. The total is still 4.","Keep your completion certificate for one year. Your provider is responsible for reporting your hours to TDLR."],
 sources:[["TDLR electrician continuing education","https://license.state.tx.us/electricians/elecce.htm"]]}
@@ -21,7 +21,7 @@ const exp=parseDate(expStr),name=RULES[key].name,kind=RULES[key].kind,ev=[];
 const d=exp-p[0]*86400000;
 if(d<today)return;
 const title=p[0]===0?name+" electrician "+kind+" expires today":name+" electrician "+kind+" expires in "+p[1];
-ev.push(["BEGIN:VEVENT","UID:"+ymd(d)+"-"+key+"-"+p[0]+"@ce-tracker","DTSTAMP:"+ymd(today)+"T000000Z","DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(d+86400000),"SUMMARY:"+title,"DESCRIPTION:Check your CE hours and renew with the state agency.","END:VEVENT"].join("\r\n"));
+ev.push(["BEGIN:VEVENT","UID:"+ymd(d)+"-"+key+"-"+p[0]+"@ce-tracker","DTSTAMP:"+ymd(today)+"T000000Z","DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(d+86400000),"SUMMARY:"+title,"DESCRIPTION:"+(key==="CA"?"DIR requires your renewal application to be postmarked on or before your expiration date. Mail it with time to spare.":"Check your CE hours and renew with the state agency."),"END:VEVENT"].join("\r\n"));
 });
 if(!ev.length)return null;
 return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electrician CE Tracker//EN","CALSCALE:GREGORIAN"].concat(ev,["END:VCALENDAR"]).join("\r\n")+"\r\n";
@@ -51,7 +51,7 @@ let head,sub;
 if(expired){head="The date has passed";sub="Your date was "+plural(Math.abs(c.daysLeft),"day")+" ago.";}
 else{head=c.remaining===0?"CE hours complete":plural(c.remaining,"hour")+" left";sub=(c.daysLeft===0?"Expires today":plural(c.daysLeft,"day")+" until expiration")+".";}
 const warns=[];
-if(expired&&k==="CA")warns.push("DIR's renewal form says a certification that has already expired is renewed by retaking the exam with a $200 fee, not by completing CE hours. Confirm the current process with DIR before you pay anything.");
+if(expired&&k==="CA")warns.push("DIR's FAQ says a certification that has already expired cannot be renewed with CE hours. You must retake the exam and pass, with a $200 fee, and DIR says working without a valid certification is a violation. Call DIR at (510) 286-3900 to confirm your situation before you pay or sign anything.");
 if(expired&&k==="TX")warns.push("Your date has passed. Check TDLR's late-renewal rules before you work under this license.");
 if(!expired&&c.remaining>0&&c.daysLeft<=60)warns.push("You have 60 days or fewer and hours still to finish. Book an approved course now.");
 if(c.workShort)warns.push("DIR requires 2,000 hours worked in the previous 3 years. Without them you cannot renew by CE and must retake the exam.");
