@@ -35,6 +35,11 @@ button:hover{filter:brightness(1.15)}
 .src{font-size:15px;color:var(--mute);margin-top:20px}
 .src a{color:#0b4fb3}
 footer{margin-top:36px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px}
+.btn{display:inline-block;font:inherit;font-weight:700;padding:13px 18px;border-radius:6px;background:var(--amber);color:var(--ink);text-decoration:none}
+.btn:hover{filter:brightness(1.15)}
+.ask{margin-top:32px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.ask h2{font-size:20px;margin:0 0 6px}
+.ask p{margin:0 0 14px;color:var(--mute)}
 .hide{display:none}
 @media (prefers-reduced-motion:reduce){.fill{transition:none}}
 </style>
@@ -58,6 +63,11 @@ footer{margin-top:36px;font-size:14px;color:var(--mute);border-top:1px solid var
 <button type="submit">Check my status</button>
 </form>
 <div id="out" aria-live="polite"></div>
+<section class="ask">
+<h2>Need another state, or a tracker for your whole crew?</h2>
+<p>Tell us what you need. It takes about a minute, and your answers decide which states we add first.</p>
+<a class="btn" href="https://forms.gle/9B8QsBpoSuxRTqqcA" target="_blank" rel="noopener">Request your state</a>
+</section>
 <footer>
 <p>Your entries stay in your browser. This page does not save or send them.</p>
 <p>For information only, not legal advice. Rules change, so confirm with your state agency before you rely on this. This site is not affiliated with any state agency. Rules last checked in December 2026 against the sources linked in your results.</p>
