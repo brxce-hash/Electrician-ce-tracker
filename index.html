@@ -5,47 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Electrician CE tracker: hours left and renewal deadline</title>
 <meta name="description" content="Free tool for California and Texas electricians. Enter your expiration date and CE hours to see what is left, then add reminders to your calendar.">
-<style>
-:root{--bg:#eef1f4;--ink:#16212c;--mute:#52606d;--line:#cfd6dd;--amber:#f2a900;--card:#fff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:28px 18px 56px}
-h1{font-size:clamp(28px,6vw,40px);line-height:1.1;margin:0 0 10px;letter-spacing:-.02em;font-weight:800}
-.lead{color:var(--mute);margin:0 0 24px;max-width:52ch}
-form{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:16px}
-label{display:grid;gap:6px;font-weight:600;font-size:15px}
-label small{font-weight:400;color:var(--mute)}
-input,select{font:inherit;padding:11px 12px;border:1px solid #9aa7b3;border-radius:6px;background:#fff;color:var(--ink);width:100%}
-:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
-button{font:inherit;font-weight:700;padding:13px 18px;border:0;border-radius:6px;background:var(--ink);color:#fff;cursor:pointer}
-button.alt{background:var(--amber);color:var(--ink)}
-button:hover{filter:brightness(1.15)}
-#out{margin-top:22px}
-.panel{background:var(--ink);color:#fff;border-radius:10px;padding:22px}
-.big{font-size:clamp(32px,9vw,50px);font-weight:800;line-height:1.05;margin:0 0 6px}
-.sub{color:#c5ced6;margin:0 0 18px}
-.meter{height:24px;border-radius:4px;background:#2b3a48;overflow:hidden;position:relative}
-.fill{height:100%;background:var(--amber);width:0;transition:width .5s}
-.meter::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--n) - 2px),#16212c calc(100% / var(--n) - 2px) calc(100% / var(--n)))}
-.scale{display:flex;justify-content:space-between;font-size:14px;color:#c5ced6;margin-top:6px}
-.notes{margin:18px 0 0;padding-left:18px}
-.notes li{margin:7px 0}
-.warn{border-left:4px solid var(--amber);padding:10px 14px;background:#fff7e0;border-radius:0 6px 6px 0;margin:14px 0 0}
-.actions{margin-top:18px}
-.src{font-size:15px;color:var(--mute);margin-top:20px}
-.src a{color:#0b4fb3}
-footer{margin-top:36px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px}
-.btn{display:inline-block;font:inherit;font-weight:700;padding:13px 18px;border-radius:6px;background:var(--amber);color:var(--ink);text-decoration:none}
-.btn:hover{filter:brightness(1.15)}
-.ask{margin-top:32px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.ask h2{font-size:20px;margin:0 0 6px}
-.ask p{margin:0 0 14px;color:var(--mute)}
-.hide{display:none}
-@media (prefers-reduced-motion:reduce){.fill{transition:none}}
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main>
+<nav class="nav"><a href="/">Home</a><a href="/california">California</a><a href="/texas">Texas</a></nav>
 <h1>Electrician CE tracker</h1>
 <p class="lead">Enter your expiration date and the continuing education hours you have finished. See what you still owe, how long you have, and add reminders to your calendar.</p>
 <form id="f">
@@ -63,6 +27,11 @@ footer{margin-top:36px;font-size:14px;color:var(--mute);border-top:1px solid var
 <button type="submit">Check my status</button>
 </form>
 <div id="out" aria-live="polite"></div>
+<article>
+<h2>Rules by state</h2>
+<p>Read the CE rules and see the official sources for each state we cover so far.</p>
+<div class="states"><a href="/california">California</a><a href="/texas">Texas</a></div>
+</article>
 <section class="ask">
 <h2>Need another state, or a tracker for your whole crew?</h2>
 <p>Tell us what you need. It takes about a minute, and your answers decide which states we add first.</p>
@@ -73,77 +42,7 @@ footer{margin-top:36px;font-size:14px;color:var(--mute);border-top:1px solid var
 <p>For information only, not legal advice. Rules change, so confirm with your state agency before you rely on this. This site is not affiliated with any state agency. Rules last checked in December 2026 against the sources linked in your results.</p>
 </footer>
 </main>
-<script>
-/*LOGIC*/
-const RULES={
-CA:{name:"California",kind:"certification",required:32,
-notes:["California certification renews every 3 years. You need 32 hours of further electrical education from a DIR-approved provider, relevant to your certification type.","The same hours can count toward more than one certification category.","When you renew, you also certify under penalty of perjury that you worked 2,000 hours in the industry in the previous 3 years."],
-sources:[["DIR electrician certification forms","https://www.dir.ca.gov/DLSE/ECU/ECUCertforms.htm"],["California Code of Regulations, Title 8, section 291.5","https://dir.ca.gov/t8/291_5.html"]]},
-TX:{name:"Texas",kind:"license",required:4,
-notes:["Texas requires 4 hours of CE before each license renewal, from a TDLR-registered provider.","The courses must be taken during the term of the license you are renewing. Taking the same course twice does not count.","The 4 hours must cover the National Electrical Code, Texas electrician law, Texas administrative rules, and NFPA 70E electrical safety. TDLR says 4 hours of NEC only is not enough: you need an added course of at least 1 hour in law, rules, or 70E.","Holding more than one license type does not add hours. The total is still 4.","Keep your completion certificate for one year. Your provider is responsible for reporting your hours to TDLR."],
-sources:[["TDLR electrician continuing education","https://license.state.tx.us/electricians/elecce.htm"]]}
-};
-function parseDate(s){const p=s.split("-").map(Number);return Date.UTC(p[0],p[1]-1,p[2]);}
-function todayUTC(){const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());}
-function daysBetween(a,b){return Math.round((b-a)/86400000);}
-function compute(key,expStr,done,work,today){
-const r=RULES[key];
-return{required:r.required,remaining:Math.max(0,r.required-done),pct:Math.min(100,done/r.required*100),daysLeft:daysBetween(today,parseDate(expStr)),workShort:key==="CA"&&work!==null&&work<2000};
-}
-function ymd(ms){return new Date(ms).toISOString().slice(0,10).replace(/-/g,"");}
-function buildIcs(key,expStr,today){
-const exp=parseDate(expStr),name=RULES[key].name,kind=RULES[key].kind,ev=[];
-[[90,"90 days"],[60,"60 days"],[30,"30 days"],[7,"7 days"],[0,"today"]].forEach(function(p){
-const d=exp-p[0]*86400000;
-if(d<today)return;
-const title=p[0]===0?name+" electrician "+kind+" expires today":name+" electrician "+kind+" expires in "+p[1];
-ev.push(["BEGIN:VEVENT","UID:"+ymd(d)+"-"+key+"-"+p[0]+"@ce-tracker","DTSTAMP:"+ymd(today)+"T000000Z","DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(d+86400000),"SUMMARY:"+title,"DESCRIPTION:Check your CE hours and renew with the state agency.","END:VEVENT"].join("\r\n"));
-});
-if(!ev.length)return null;
-return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electrician CE Tracker//EN","CALSCALE:GREGORIAN"].concat(ev,["END:VCALENDAR"]).join("\r\n")+"\r\n";
-}
-/*END*/
-const $=function(i){return document.getElementById(i);};
-function fmt(n){return n%1===0?String(n):n.toFixed(1);}
-function plural(n,w){return n+" "+w+(n===1?"":"s");}
-function syncState(){const k=$("state").value;$("workrow").classList.toggle("hide",k!=="CA");$("hint").textContent="("+RULES[k].required+" required)";}
-function download(text){
-const a=document.createElement("a");
-a.href=URL.createObjectURL(new Blob([text],{type:"text/calendar"}));
-a.download="license-reminders.ics";
-document.body.appendChild(a);a.click();a.remove();
-setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
-}
-$("state").addEventListener("change",syncState);
-syncState();
-$("f").addEventListener("submit",function(e){
-e.preventDefault();
-const k=$("state").value,exp=$("exp").value,done=parseFloat($("done").value);
-const w=$("work").value===""?null:parseFloat($("work").value);
-if(!exp||isNaN(done)||done<0){$("out").innerHTML='<p class="warn">Enter your expiration date and a number of hours, 0 or more.</p>';return;}
-const today=todayUTC(),c=compute(k,exp,done,w,today),r=RULES[k],expired=c.daysLeft<0;
-let head,sub;
-if(expired){head="The date has passed";sub="Your date was "+plural(Math.abs(c.daysLeft),"day")+" ago.";}
-else{head=c.remaining===0?"CE hours complete":plural(c.remaining,"hour")+" left";sub=(c.daysLeft===0?"Expires today":plural(c.daysLeft,"day")+" until expiration")+".";}
-const warns=[];
-if(expired&&k==="CA")warns.push("DIR's renewal form says a certification that has already expired is renewed by retaking the exam with a $200 fee, not by completing CE hours. Confirm the current process with DIR before you pay anything.");
-if(expired&&k==="TX")warns.push("Your date has passed. Check TDLR's late-renewal rules before you work under this license.");
-if(!expired&&c.remaining>0&&c.daysLeft<=60)warns.push("You have 60 days or fewer and hours still to finish. Book an approved course now.");
-if(c.workShort)warns.push("DIR requires 2,000 hours worked in the previous 3 years. Without them you cannot renew by CE and must retake the exam.");
-const ics=buildIcs(k,exp,today),shown=Math.min(done,c.required);
-$("out").innerHTML=
-'<div class="panel"><p class="big">'+head+'</p><p class="sub">'+sub+'</p>'+
-'<div class="meter" style="--n:'+c.required+'" role="progressbar" aria-label="CE hours completed" aria-valuemin="0" aria-valuemax="'+c.required+'" aria-valuenow="'+shown+'"><div class="fill" id="fill"></div></div>'+
-'<div class="scale"><span>'+fmt(shown)+' of '+c.required+' hours done</span><span>'+c.required+'</span></div>'+
-'<ul class="notes">'+r.notes.map(function(n){return"<li>"+n+"</li>";}).join("")+'</ul></div>'+
-warns.map(function(t){return'<p class="warn">'+t+'</p>';}).join("")+
-(ics?'<div class="actions"><button type="button" class="alt" id="ics">Add reminders to my calendar</button></div>':"")+
-'<p class="src">Sources: '+r.sources.map(function(s){return'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>';}).join(", ")+'.</p>';
-requestAnimationFrame(function(){$("fill").style.width=c.pct+"%";});
-if(ics)$("ics").addEventListener("click",function(){download(ics);});
-$("out").scrollIntoView();
-});
-</script>
+<script src="/app.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c47f9170abba4137b69b0ff81d78481b"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

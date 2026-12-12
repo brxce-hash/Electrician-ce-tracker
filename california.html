@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>California electrician certification renewal: CE hours and deadline tracker</title>
+<meta name="description" content="How many CE hours California electricians need (32 every 3 years), what DIR requires, and a free tracker with calendar reminders.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-state="CA">
+<main>
+<nav class="nav"><a href="/">Home</a><a href="/california">California</a><a href="/texas">Texas</a></nav>
+<h1>California electrician certification renewal</h1>
+<p class="lead">Check how many continuing education hours you still need and when your certification expires. Free, with no sign-up.</p>
+<form id="f">
+<label>State
+<select id="state">
+<option value="CA">California (DIR electrician certification)</option>
+<option value="TX">Texas (TDLR electrician license)</option>
+</select></label>
+<label>Expiration date on your card or license
+<input id="exp" type="date" required></label>
+<label>CE hours finished this cycle <small id="hint"></small>
+<input id="done" type="number" min="0" step="0.5" value="0" required inputmode="decimal"></label>
+<label id="workrow">Hours worked in the industry in the past 3 years <small>Optional. California only.</small>
+<input id="work" type="number" min="0" step="1" inputmode="numeric"></label>
+<button type="submit">Check my status</button>
+</form>
+<div id="out" aria-live="polite"></div>
+<article>
+<h2>California electrician CE rules at a glance</h2>
+<ul><li>California certification renews every 3 years. You need 32 hours of further electrical education from a DIR-approved provider, relevant to your certification type.</li><li>The same hours can count toward more than one certification category.</li><li>When you renew, you also certify under penalty of perjury that you worked 2,000 hours in the industry in the previous 3 years.</li></ul>
+<p><strong>Already expired?</strong> DIR&rsquo;s renewal form says a certification that has already expired is renewed by retaking the exam with a $200 fee, not by completing CE hours. Confirm the current process with DIR before you pay anything.</p>
+<p>Sources: <a href="https://www.dir.ca.gov/DLSE/ECU/ECUCertforms.htm" target="_blank" rel="noopener">DIR electrician certification forms</a>, <a href="https://dir.ca.gov/t8/291_5.html" target="_blank" rel="noopener">California Code of Regulations, Title 8, section 291.5</a>. Rules last checked in December 2026.</p>
+</article>
+<section class="ask">
+<h2>Need another state, or a tracker for your whole crew?</h2>
+<p>Tell us what you need. It takes about a minute, and your answers decide which states we add first.</p>
+<a class="btn" href="https://forms.gle/9B8QsBpoSuxRTqqcA" target="_blank" rel="noopener">Request your state</a>
+</section>
+<footer>
+<p>Your entries stay in your browser. This page does not save or send them. It does count visits using Cloudflare Web Analytics, which does not use cookies.</p>
+<p>For information only, not legal advice. Rules change, so confirm with your state agency before you rely on this. This site is not affiliated with any state agency. Rules last checked in December 2026 against the sources linked in your results.</p>
+</footer>
+</main>
+<script src="/app.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c47f9170abba4137b69b0ff81d78481b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
