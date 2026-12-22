@@ -59,7 +59,7 @@ const ics=buildIcs(k,exp,today),shown=Math.min(done,c.required);
 $("out").innerHTML=
 '<div class="panel"><p class="big">'+head+'</p><p class="sub">'+sub+'</p>'+
 '<div class="meter" style="--n:'+c.required+'" role="progressbar" aria-label="CE hours completed" aria-valuemin="0" aria-valuemax="'+c.required+'" aria-valuenow="'+shown+'"><div class="fill" id="fill"></div></div>'+
-'<div class="scale"><span>'+fmt(shown)+' of '+c.required+' hours done</span><span>'+c.required+'</span></div>'+
+'<div class="scale"><span>'+fmt(shown)+' of '+c.required+' required hours done</span><span>'+c.required+'</span></div>'+(done>c.required?'<p class="extra-hours">'+fmt(done-c.required)+' additional hours recorded.</p>':'')+
 '<ul class="notes">'+r.notes.map(function(n){return"<li>"+n+"</li>";}).join("")+'</ul></div>'+
 warns.map(function(t){return'<p class="warn">'+t+'</p>';}).join("")+
 (ics?'<div class="actions"><button type="button" class="alt" id="ics">Add reminders to my calendar</button></div>':"")+
@@ -68,3 +68,71 @@ requestAnimationFrame(function(){$("fill").style.width=c.pct+"%";});
 if(ics)$("ics").addEventListener("click",function(){download(ics);});
 $("out").scrollIntoView();
 });
+
+
+/* TRADETRACK: browser-only employee and credential prototype. */
+(function(){
+  const STORE_KEY = "tradetrack-demo-v1";
+  const byId = id => document.getElementById(id);
+  if (!byId("employeeList")) return;
+  const dialog = byId("employeeDialog"), form = byId("employeeForm");
+  let employees = load();
+  function load(){
+    try { const saved=JSON.parse(localStorage.getItem(STORE_KEY)); if(Array.isArray(saved)) return saved; } catch(e) {}
+    return [
+      {id:"demo-1",name:"Jordan Lee",role:"Journeyman electrician",credentials:[{name:"Electrical license",issuer:"Example state board",expiry:dateOffset(75),hours:"24"}]},
+      {id:"demo-2",name:"Casey Morgan",role:"Apprentice electrician",credentials:[{name:"Safety training",issuer:"Example provider",expiry:dateOffset(18),hours:"8"}]},
+      {id:"demo-3",name:"Taylor Reed",role:"Electrician",credentials:[{name:"Electrical certification",issuer:"Example state board",expiry:dateOffset(-12),hours:"16"}]}
+    ];
+  }
+  function dateOffset(days){const d=new Date();d.setDate(d.getDate()+days);return d.toISOString().slice(0,10);}
+  function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(employees));}catch(e){alert("Your browser could not save this demo. Check its local storage settings.");}}
+  function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function status(expiry){const today=new Date();today.setHours(0,0,0,0);const d=new Date(expiry+"T00:00:00");const days=Math.ceil((d-today)/86400000);return days<0?{key:"expired",label:"Expired"}:days<=30?{key:"soon",label:"Expiring soon"}:{key:"current",label:"Current"};}
+  function render(){
+    const q=(byId("employeeSearch").value||"").trim().toLowerCase();
+    let counts={current:0,soon:0,expired:0};
+    employees.forEach(e=>(e.credentials||[]).forEach(c=>counts[status(c.expiry).key]++));
+    byId("totalEmployees").textContent=employees.length;
+    byId("currentCredentials").textContent=counts.current;
+    byId("expiringCredentials").textContent=counts.soon;
+    byId("expiredCredentials").textContent=counts.expired;
+    const filtered=employees.filter(e=>(e.name+" "+(e.role||"")+" "+(e.credentials||[]).map(c=>c.name).join(" ")).toLowerCase().includes(q));
+    if(!filtered.length){byId("employeeList").innerHTML='<div class="empty-state"><strong>No employees found</strong><p>Try another search or add an employee to your demo roster.</p></div>';return;}
+    byId("employeeList").innerHTML=filtered.map(e=>{
+      const creds=(e.credentials||[]).map(c=>{const st=status(c.expiry);return `<div class="credential-row"><div class="credential-info"><strong>${escapeHtml(c.name)}</strong><span>${escapeHtml(c.issuer||"Issuer not entered")} · Expires ${escapeHtml(c.expiry)}${c.hours!==""&&c.hours!=null?` · ${escapeHtml(c.hours)} CE hours`:""}</span></div><span class="status ${st.key}">${st.label}</span></div>`;}).join("");
+      return `<article class="employee-card"><div class="employee-head"><div class="avatar">${escapeHtml((e.name||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())}</div><div class="employee-title"><h3>${escapeHtml(e.name)}</h3><p>${escapeHtml(e.role||"Role not specified")}</p></div><div class="row-actions"><button class="text-btn" type="button" data-edit="${escapeHtml(e.id)}">Edit</button><button class="text-btn" type="button" data-delete="${escapeHtml(e.id)}" aria-label="Delete ${escapeHtml(e.name)}">Remove</button></div></div>${creds||'<p class="muted">No credentials added yet.</p>'}</article>`;
+    }).join("");
+  }
+  function openDialog(employee){
+    form.reset();byId("editingId").value=employee?.id||"";
+    byId("dialogTitle").textContent=employee?"Edit employee":"Add employee";
+    byId("employeeName").value=employee?.name||"";byId("employeeRole").value=employee?.role||"";
+    const c=employee?.credentials?.[0];byId("credentialName").value=c?.name||"";byId("credentialIssuer").value=c?.issuer||"";byId("credentialExpiry").value=c?.expiry||"";byId("credentialHours").value=c?.hours??"";
+    dialog.classList.remove("hidden");byId("employeeName").focus();
+  }
+  function closeDialog(){dialog.classList.add("hidden");}
+  byId("addEmployeeBtn").addEventListener("click",()=>openDialog());
+  byId("closeDialog").addEventListener("click",closeDialog);byId("cancelDialog").addEventListener("click",closeDialog);
+  dialog.addEventListener("click",e=>{if(e.target===dialog)closeDialog();});
+  byId("employeeSearch").addEventListener("input",render);
+  byId("employeeList").addEventListener("click",e=>{
+    const edit=e.target.closest("[data-edit]");
+    if(edit){const employee=employees.find(x=>x.id===edit.dataset.edit);if(employee)openDialog(employee);return;}
+    const del=e.target.closest("[data-delete]");if(!del)return;
+    const employee=employees.find(x=>x.id===del.dataset.delete);if(!employee)return;
+    if(confirm("Remove "+employee.name+" and their demo credential record?")){employees=employees.filter(x=>x.id!==employee.id);persist();render();}
+  });
+  form.addEventListener("submit",e=>{
+    e.preventDefault();const id=byId("editingId").value;
+    const employee={id:id||("emp-"+Date.now()),name:byId("employeeName").value.trim(),role:byId("employeeRole").value.trim(),credentials:[{name:byId("credentialName").value.trim(),issuer:byId("credentialIssuer").value.trim(),expiry:byId("credentialExpiry").value,hours:byId("credentialHours").value}]};
+    if(!employee.name||!employee.credentials[0].name||!employee.credentials[0].expiry)return;
+    const index=employees.findIndex(x=>x.id===id);if(index>=0)employees[index]=employee;else employees.push(employee);
+    persist();render();closeDialog();
+  });
+  document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+    document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===btn));
+    document.querySelectorAll(".tab-panel").forEach(panel=>panel.classList.toggle("hidden",panel.id!==btn.dataset.tab));
+  }));
+  render();
+})();
