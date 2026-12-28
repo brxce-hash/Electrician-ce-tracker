@@ -1,4 +1,4 @@
-/*LOGIC*/
+/* TradeTrack + preserved individual CE calculator */
 const RULES={
 CA:{name:"California",kind:"certification",required:32,
 notes:["California certification renews every 3 years. You need 32 hours of further electrical education relevant to your certification type, from a provider on DIR's approved list. DIR says it cannot process an application if the provider is not on its list.","Your renewal application must be postmarked on or before the expiration date on your card. DIR accepts renewals up to 1 year early, once your 32 hours are done.","DIR says a reminder notice may not be sent, so go by the date on your card.","The renewal fee is $100 per certificate, paid by check or money order to DIR - Electrician Certification Fund.","The same hours can count toward more than one certification category.","When you renew, you also certify under penalty of perjury that you worked 2,000 hours in the industry in the previous 3 years."],
@@ -7,132 +7,48 @@ TX:{name:"Texas",kind:"license",required:4,
 notes:["Texas requires 4 hours of CE before each license renewal, from a TDLR-registered provider.","The courses must be taken during the term of the license you are renewing. Taking the same course twice does not count.","The 4 hours must cover the National Electrical Code, Texas electrician law, Texas administrative rules, and NFPA 70E electrical safety. TDLR says 4 hours of NEC only is not enough: you need an added course of at least 1 hour in law, rules, or 70E.","Holding more than one license type does not add hours. The total is still 4.","Keep your completion certificate for one year. Your provider is responsible for reporting your hours to TDLR."],
 sources:[["TDLR electrician continuing education","https://license.state.tx.us/electricians/elecce.htm"]]}
 };
+const $=id=>document.getElementById(id);
 function parseDate(s){const p=s.split("-").map(Number);return Date.UTC(p[0],p[1]-1,p[2]);}
 function todayUTC(){const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());}
 function daysBetween(a,b){return Math.round((b-a)/86400000);}
-function compute(key,expStr,done,work,today){
-const r=RULES[key];
-return{required:r.required,remaining:Math.max(0,r.required-done),pct:Math.min(100,done/r.required*100),daysLeft:daysBetween(today,parseDate(expStr)),workShort:key==="CA"&&work!==null&&work<2000};
-}
+function compute(key,expStr,done,work,today){const r=RULES[key];return{required:r.required,remaining:Math.max(0,r.required-done),pct:Math.min(100,done/r.required*100),daysLeft:daysBetween(today,parseDate(expStr)),workShort:key==="CA"&&work!==null&&work<2000};}
 function ymd(ms){return new Date(ms).toISOString().slice(0,10).replace(/-/g,"");}
-function buildIcs(key,expStr,today){
-const exp=parseDate(expStr),name=RULES[key].name,kind=RULES[key].kind,ev=[];
-[[90,"90 days"],[60,"60 days"],[30,"30 days"],[7,"7 days"],[0,"today"]].forEach(function(p){
-const d=exp-p[0]*86400000;
-if(d<today)return;
-const title=p[0]===0?name+" electrician "+kind+" expires today":name+" electrician "+kind+" expires in "+p[1];
-ev.push(["BEGIN:VEVENT","UID:"+ymd(d)+"-"+key+"-"+p[0]+"@ce-tracker","DTSTAMP:"+ymd(today)+"T000000Z","DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(d+86400000),"SUMMARY:"+title,"DESCRIPTION:"+(key==="CA"?"DIR requires your renewal application to be postmarked on or before your expiration date. Mail it with time to spare.":"Check your CE hours and renew with the state agency."),"END:VEVENT"].join("\r\n"));
-});
-if(!ev.length)return null;
-return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electrician CE Tracker//EN","CALSCALE:GREGORIAN"].concat(ev,["END:VCALENDAR"]).join("\r\n")+"\r\n";
-}
-/*END*/
-const $=function(i){return document.getElementById(i);};
-function fmt(n){return n%1===0?String(n):n.toFixed(1);}
-function plural(n,w){return n+" "+w+(n===1?"":"s");}
+function buildIcs(key,expStr,today){const exp=parseDate(expStr),name=RULES[key].name,kind=RULES[key].kind,ev=[];[[90,"90 days"],[60,"60 days"],[30,"30 days"],[7,"7 days"],[0,"today"]].forEach(p=>{const d=exp-p[0]*86400000;if(d<today)return;const title=p[0]===0?name+" electrician "+kind+" expires today":name+" electrician "+kind+" expires in "+p[1];ev.push(["BEGIN:VEVENT","UID:"+ymd(d)+"-"+key+"-"+p[0]+"@ce-tracker","DTSTAMP:"+ymd(today)+"T000000Z","DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(d+86400000),"SUMMARY:"+title,"DESCRIPTION:"+(key==="CA"?"DIR requires your renewal application to be postmarked on or before your expiration date. Mail it with time to spare.":"Check your CE hours and renew with the state agency."),"END:VEVENT"].join("\r\n"));});if(!ev.length)return null;return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electrician CE Tracker//EN","CALSCALE:GREGORIAN"].concat(ev,["END:VCALENDAR"]).join("\r\n")+"\r\n";}
 function syncState(){const k=$("state").value;$("workrow").classList.toggle("hide",k!=="CA");$("hint").textContent="("+RULES[k].required+" required)";}
-function download(text){
-const a=document.createElement("a");
-a.href=URL.createObjectURL(new Blob([text],{type:"text/calendar"}));
-a.download="license-reminders.ics";
-document.body.appendChild(a);a.click();a.remove();
-setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
-}
+function download(text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/calendar"}));a.download="license-reminders.ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 if(document.body.dataset.state)$("state").value=document.body.dataset.state;
-$("state").addEventListener("change",syncState);
-syncState();
-$("f").addEventListener("submit",function(e){
-e.preventDefault();
-const k=$("state").value,exp=$("exp").value,done=parseFloat($("done").value);
-const w=$("work").value===""?null:parseFloat($("work").value);
-if(!exp||isNaN(done)||done<0){$("out").innerHTML='<p class="warn">Enter your expiration date and a number of hours, 0 or more.</p>';return;}
-const today=todayUTC(),c=compute(k,exp,done,w,today),r=RULES[k],expired=c.daysLeft<0;
-let head,sub;
-if(expired){head="The date has passed";sub="Your date was "+plural(Math.abs(c.daysLeft),"day")+" ago.";}
-else{head=c.remaining===0?"CE hours complete":plural(c.remaining,"hour")+" left";sub=(c.daysLeft===0?"Expires today":plural(c.daysLeft,"day")+" until expiration")+".";}
-const warns=[];
-if(expired&&k==="CA")warns.push("DIR's FAQ says a certification that has already expired cannot be renewed with CE hours. You must retake the exam and pass, with a $200 fee, and DIR says working without a valid certification is a violation. Call DIR at (510) 286-3900 to confirm your situation before you pay or sign anything.");
-if(expired&&k==="TX")warns.push("Your date has passed. Check TDLR's late-renewal rules before you work under this license.");
-if(!expired&&c.remaining>0&&c.daysLeft<=60)warns.push("You have 60 days or fewer and hours still to finish. Book an approved course now.");
-if(c.workShort)warns.push("DIR requires 2,000 hours worked in the previous 3 years. Without them you cannot renew by CE and must retake the exam.");
-const ics=buildIcs(k,exp,today),shown=Math.min(done,c.required);
-$("out").innerHTML=
-'<div class="panel"><p class="big">'+head+'</p><p class="sub">'+sub+'</p>'+
-'<div class="meter" style="--n:'+c.required+'" role="progressbar" aria-label="CE hours completed" aria-valuemin="0" aria-valuemax="'+c.required+'" aria-valuenow="'+shown+'"><div class="fill" id="fill"></div></div>'+
-'<div class="scale"><span>'+fmt(shown)+' of '+c.required+' required hours done</span><span>'+c.required+'</span></div>'+(done>c.required?'<p class="extra-hours">'+fmt(done-c.required)+' additional hours recorded.</p>':'')+
-'<ul class="notes">'+r.notes.map(function(n){return"<li>"+n+"</li>";}).join("")+'</ul></div>'+
-warns.map(function(t){return'<p class="warn">'+t+'</p>';}).join("")+
-(ics?'<div class="actions"><button type="button" class="alt" id="ics">Add reminders to my calendar</button></div>':"")+
-'<p class="src">Sources: '+r.sources.map(function(s){return'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>';}).join(", ")+'.</p>';
-requestAnimationFrame(function(){$("fill").style.width=c.pct+"%";});
-if(ics)$("ics").addEventListener("click",function(){download(ics);});
-$("out").scrollIntoView();
-});
+$("state").addEventListener("change",syncState);syncState();
+$("f").addEventListener("submit",e=>{e.preventDefault();const k=$("state").value,exp=$("exp").value,done=parseFloat($("done").value),w=$("work").value===""?null:parseFloat($("work").value);if(!exp||isNaN(done)||done<0){$("out").innerHTML='<p class="warn">Enter your expiration date and a number of hours, 0 or more.</p>';return;}const today=todayUTC(),c=compute(k,exp,done,w,today),r=RULES[k],expired=c.daysLeft<0;let head,sub;if(expired){head="The date has passed";sub="Your date was "+Math.abs(c.daysLeft)+" day(s) ago.";}else{head=c.remaining===0?"CE hours complete":c.remaining+" hour(s) left";sub=(c.daysLeft===0?"Expires today":c.daysLeft+" day(s) until expiration")+".";}const warns=[];if(expired&&k==="CA")warns.push("DIR's FAQ says a certification that has already expired cannot be renewed with CE hours. You must retake the exam and pass, with a $200 fee, and DIR says working without a valid certification is a violation. Call DIR at (510) 286-3900 to confirm your situation before you pay or sign anything.");if(expired&&k==="TX")warns.push("Your date has passed. Check TDLR's late-renewal rules before you work under this license.");if(!expired&&c.remaining>0&&c.daysLeft<=60)warns.push("You have 60 days or fewer and hours still to finish. Book an approved course now.");if(c.workShort)warns.push("DIR requires 2,000 hours worked in the previous 3 years. Without them you cannot renew by CE and must retake the exam.");const ics=buildIcs(k,exp,today),shown=Math.min(done,c.required);$("out").innerHTML='<div class="panel"><p class="big">'+head+'</p><p class="sub">'+sub+'</p><div class="meter" style="--n:'+c.required+'" role="progressbar" aria-label="CE hours completed" aria-valuemin="0" aria-valuemax="'+c.required+'" aria-valuenow="'+shown+'"><div class="fill" id="fill"></div></div><div class="scale"><span>'+shown+' of '+c.required+' required hours done</span><span>'+c.required+'</span></div>'+(done>c.required?'<p class="extra-hours">'+(done-c.required)+' additional hours recorded.</p>':'')+'<ul class="notes">'+r.notes.map(n=>"<li>"+n+"</li>").join("")+"</ul></div>"+warns.map(t=>'<p class="warn">'+t+"</p>").join("")+(ics?'<div class="actions"><button type="button" class="alt" id="ics">Add reminders to my calendar</button></div>':"")+'<p class="src">Sources: '+r.sources.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+"</a>").join(", ")+".</p>";requestAnimationFrame(()=>$("fill").style.width=c.pct+"%");if(ics)$("ics").addEventListener("click",()=>download(ics));$("out").scrollIntoView();});
 
-
-/* TRADETRACK: browser-only employee and credential prototype. */
 (function(){
-  const STORE_KEY = "tradetrack-demo-v1";
-  const byId = id => document.getElementById(id);
-  if (!byId("employeeList")) return;
-  const dialog = byId("employeeDialog"), form = byId("employeeForm");
-  let employees = load();
-  function load(){
-    try { const saved=JSON.parse(localStorage.getItem(STORE_KEY)); if(Array.isArray(saved)) return saved; } catch(e) {}
-    return [
-      {id:"demo-1",name:"Jordan Lee",role:"Journeyman electrician",credentials:[{name:"Electrical license",issuer:"Example state board",expiry:dateOffset(75),hours:"24"}]},
-      {id:"demo-2",name:"Casey Morgan",role:"Apprentice electrician",credentials:[{name:"Safety training",issuer:"Example provider",expiry:dateOffset(18),hours:"8"}]},
-      {id:"demo-3",name:"Taylor Reed",role:"Electrician",credentials:[{name:"Electrical certification",issuer:"Example state board",expiry:dateOffset(-12),hours:"16"}]}
-    ];
-  }
-  function dateOffset(days){const d=new Date();d.setDate(d.getDate()+days);return d.toISOString().slice(0,10);}
-  function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(employees));}catch(e){alert("Your browser could not save this demo. Check its local storage settings.");}}
-  function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-  function status(expiry){const today=new Date();today.setHours(0,0,0,0);const d=new Date(expiry+"T00:00:00");const days=Math.ceil((d-today)/86400000);return days<0?{key:"expired",label:"Expired"}:days<=30?{key:"soon",label:"Expiring soon"}:{key:"current",label:"Current"};}
-  function render(){
-    const q=(byId("employeeSearch").value||"").trim().toLowerCase();
-    let counts={current:0,soon:0,expired:0};
-    employees.forEach(e=>(e.credentials||[]).forEach(c=>counts[status(c.expiry).key]++));
-    byId("totalEmployees").textContent=employees.length;
-    byId("currentCredentials").textContent=counts.current;
-    byId("expiringCredentials").textContent=counts.soon;
-    byId("expiredCredentials").textContent=counts.expired;
-    const filtered=employees.filter(e=>(e.name+" "+(e.role||"")+" "+(e.credentials||[]).map(c=>c.name).join(" ")).toLowerCase().includes(q));
-    if(!filtered.length){byId("employeeList").innerHTML='<div class="empty-state"><strong>No employees found</strong><p>Try another search or add an employee to your demo roster.</p></div>';return;}
-    byId("employeeList").innerHTML=filtered.map(e=>{
-      const creds=(e.credentials||[]).map(c=>{const st=status(c.expiry);return `<div class="credential-row"><div class="credential-info"><strong>${escapeHtml(c.name)}</strong><span>${escapeHtml(c.issuer||"Issuer not entered")} · Expires ${escapeHtml(c.expiry)}${c.hours!==""&&c.hours!=null?` · ${escapeHtml(c.hours)} CE hours`:""}</span></div><span class="status ${st.key}">${st.label}</span></div>`;}).join("");
-      return `<article class="employee-card"><div class="employee-head"><div class="avatar">${escapeHtml((e.name||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())}</div><div class="employee-title"><h3>${escapeHtml(e.name)}</h3><p>${escapeHtml(e.role||"Role not specified")}</p></div><div class="row-actions"><button class="text-btn" type="button" data-edit="${escapeHtml(e.id)}">Edit</button><button class="text-btn" type="button" data-delete="${escapeHtml(e.id)}" aria-label="Delete ${escapeHtml(e.name)}">Remove</button></div></div>${creds||'<p class="muted">No credentials added yet.</p>'}</article>`;
-    }).join("");
-  }
-  function openDialog(employee){
-    form.reset();byId("editingId").value=employee?.id||"";
-    byId("dialogTitle").textContent=employee?"Edit employee":"Add employee";
-    byId("employeeName").value=employee?.name||"";byId("employeeRole").value=employee?.role||"";
-    const c=employee?.credentials?.[0];byId("credentialName").value=c?.name||"";byId("credentialIssuer").value=c?.issuer||"";byId("credentialExpiry").value=c?.expiry||"";byId("credentialHours").value=c?.hours??"";
-    dialog.classList.remove("hidden");byId("employeeName").focus();
-  }
+  const url=window.TRADETRACK_SUPABASE_URL,key=window.TRADETRACK_SUPABASE_ANON_KEY;
+  const ready=window.supabase&&url&&!url.startsWith("PASTE_")&&key&&!key.startsWith("PASTE_");
+  const client=ready?window.supabase.createClient(url,key):null;
+  let user=null,companyId=null,employees=[],authMode="login";
+  const dialog=$("employeeDialog"),form=$("employeeForm");
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const status=expiry=>{const today=new Date();today.setHours(0,0,0,0);const d=new Date(expiry+"T00:00:00");const days=Math.ceil((d-today)/86400000);return days<0?{key:"expired",label:"Expired"}:days<=30?{key:"soon",label:"Expiring soon"}:{key:"current",label:"Current"};};
+  function message(id,msg,error=false){$(id).textContent=msg||"";$(id).classList.toggle("error",!!error);}
+  function setSignedIn(on){$("authSection").classList.toggle("hidden",on);$("signOutBtn").classList.toggle("hidden",!on);$("accountLabel").textContent=on?(user?.email||"SIGNED IN"):"NOT SIGNED IN";$("companySetup").classList.add("hidden");$("addEmployeeBtn").disabled=!on;}
+  function showAuth(){setSignedIn(false);companyId=null;employees=[];render();$("dashboardNotice").textContent=ready?"Sign in to load your company's employee records.":"Add your Supabase project URL and publishable key to supabase-config.js before signing in.";if(!ready)message("authMessage","Supabase setup is not complete yet.",true);}
+  function render(){const q=($("employeeSearch").value||"").trim().toLowerCase();const counts={current:0,soon:0,expired:0};employees.forEach(e=>(e.credentials||[]).forEach(c=>counts[status(c.expiration_date).key]++));$("totalEmployees").textContent=employees.length;$("currentCredentials").textContent=counts.current;$("expiringCredentials").textContent=counts.soon;$("expiredCredentials").textContent=counts.expired;const filtered=employees.filter(e=>(e.full_name+" "+(e.job_title||"")+" "+(e.credentials||[]).map(c=>c.credential_name).join(" ")).toLowerCase().includes(q));if(!filtered.length){$("employeeList").innerHTML='<div class="empty-state"><strong>'+(companyId?"No employees yet":"Sign in to view your roster")+'</strong><p>'+(companyId?"Add your first employee to get started.":"Your company records will appear here after sign-in.")+"</p></div>";return;}$("employeeList").innerHTML=filtered.map(e=>{const creds=(e.credentials||[]).map(c=>{const st=status(c.expiration_date);const hours=c.ce_hours_completed==null?"":` · ${esc(c.ce_hours_completed)} / ${esc(c.ce_hours_required??0)} CE hours`;return `<div class="credential-row"><div class="credential-info"><strong>${esc(c.credential_name)}</strong><span>${esc(c.credential_type||"Credential")}${c.license_number?" · #"+esc(c.license_number):""} · Expires ${esc(c.expiration_date)}${hours}</span></div><span class="status ${st.key}">${st.label}</span></div>`;}).join("");return `<article class="employee-card"><div class="employee-head"><div class="avatar">${esc((e.full_name||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())}</div><div class="employee-title"><h3>${esc(e.full_name)}</h3><p>${esc(e.job_title||"Role not specified")}${e.email?" · "+esc(e.email):""}</p></div><div class="row-actions"><button class="text-btn" type="button" data-edit="${esc(e.id)}">Edit</button><button class="text-btn" type="button" data-delete="${esc(e.id)}">Remove</button></div></div>${creds||'<p class="muted">No credentials added yet.</p>'}</article>`;}).join("");}
+  async function loadWorkspace(){if(!client||!user)return;const {data:members,error:mErr}=await client.from("company_members").select("company_id,role").eq("user_id",user.id);if(mErr){$("dashboardNotice").textContent="Could not load company membership: "+mErr.message;return;}if(!members||!members.length){$("companySetup").classList.remove("hidden");$("dashboardNotice").textContent="Create a company workspace to begin.";return;}companyId=members[0].company_id;const {data:rows,error}=await client.from("employees").select("*").eq("company_id",companyId).order("created_at",{ascending:true});if(error){$("dashboardNotice").textContent="Could not load employees: "+error.message;return;}const ids=(rows||[]).map(x=>x.id);let creds=[];if(ids.length){const result=await client.from("credentials").select("*").eq("company_id",companyId).in("employee_id",ids);if(result.error){$("dashboardNotice").textContent="Could not load credentials: "+result.error.message;return;}creds=result.data||[];}employees=(rows||[]).map(e=>({...e,credentials:creds.filter(c=>c.employee_id===e.id)}));$("dashboardNotice").textContent="Connected to your company workspace. Records are stored in Supabase.";setSignedIn(true);render();}
+  function addCredentialRow(c={}){const wrap=document.createElement("div");wrap.className="credential-edit-row";wrap.innerHTML=`<div class="credential-edit-head"><strong>Credential</strong><button type="button" class="text-btn remove-credential">Remove</button></div><label>Credential name<input class="c-name" maxlength="100" required placeholder="Electrical license" value="${esc(c.credential_name||"")}"></label><div class="two-col"><label>Type / issuer<input class="c-type" maxlength="80" placeholder="State license" value="${esc(c.credential_type||"")}"></label><label>License number <small>Optional</small><input class="c-license" maxlength="100" value="${esc(c.license_number||"")}"></label></div><label>Expiration date<input class="c-expiry" type="date" required value="${esc(c.expiration_date||"")}"></label><div class="two-col"><label>CE hours required<input class="c-required" type="number" min="0" step="0.5" value="${esc(c.ce_hours_required??0)}"></label><label>CE hours completed<input class="c-completed" type="number" min="0" step="0.5" value="${esc(c.ce_hours_completed??0)}"></label></div>`;wrap.querySelector(".remove-credential").addEventListener("click",()=>{wrap.remove();});$("credentialEditor").appendChild(wrap);}
+  function openDialog(emp){form.reset();$("editingId").value=emp?.id||"";$("dialogTitle").textContent=emp?"Edit employee":"Add employee";$("employeeName").value=emp?.full_name||"";$("employeeRole").value=emp?.job_title||"";$("employeeEmail").value=emp?.email||"";$("credentialEditor").innerHTML="";(emp?.credentials?.length?emp.credentials:[{}]).forEach(addCredentialRow);dialog.classList.remove("hidden");$("employeeName").focus();}
   function closeDialog(){dialog.classList.add("hidden");}
-  byId("addEmployeeBtn").addEventListener("click",()=>openDialog());
-  byId("closeDialog").addEventListener("click",closeDialog);byId("cancelDialog").addEventListener("click",closeDialog);
-  dialog.addEventListener("click",e=>{if(e.target===dialog)closeDialog();});
-  byId("employeeSearch").addEventListener("input",render);
-  byId("employeeList").addEventListener("click",e=>{
-    const edit=e.target.closest("[data-edit]");
-    if(edit){const employee=employees.find(x=>x.id===edit.dataset.edit);if(employee)openDialog(employee);return;}
-    const del=e.target.closest("[data-delete]");if(!del)return;
-    const employee=employees.find(x=>x.id===del.dataset.delete);if(!employee)return;
-    if(confirm("Remove "+employee.name+" and their demo credential record?")){employees=employees.filter(x=>x.id!==employee.id);persist();render();}
-  });
-  form.addEventListener("submit",e=>{
-    e.preventDefault();const id=byId("editingId").value;
-    const employee={id:id||("emp-"+Date.now()),name:byId("employeeName").value.trim(),role:byId("employeeRole").value.trim(),credentials:[{name:byId("credentialName").value.trim(),issuer:byId("credentialIssuer").value.trim(),expiry:byId("credentialExpiry").value,hours:byId("credentialHours").value}]};
-    if(!employee.name||!employee.credentials[0].name||!employee.credentials[0].expiry)return;
-    const index=employees.findIndex(x=>x.id===id);if(index>=0)employees[index]=employee;else employees.push(employee);
-    persist();render();closeDialog();
-  });
-  document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
-    document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===btn));
-    document.querySelectorAll(".tab-panel").forEach(panel=>panel.classList.toggle("hidden",panel.id!==btn.dataset.tab));
-  }));
-  render();
+  async function saveEmployee(e){e.preventDefault();if(!companyId)return;const id=$("editingId").value;const record={company_id:companyId,full_name:$("employeeName").value.trim(),job_title:$("employeeRole").value.trim()||null,email:$("employeeEmail").value.trim()||null};const credentialRows=[...$("credentialEditor").querySelectorAll(".credential-edit-row")];if(!credentialRows.length){alert("Add at least one credential record.");return;}const credentials=credentialRows.map(r=>({credential_name:r.querySelector(".c-name").value.trim(),credential_type:r.querySelector(".c-type").value.trim()||null,license_number:r.querySelector(".c-license").value.trim()||null,expiration_date:r.querySelector(".c-expiry").value,ce_hours_required:Number(r.querySelector(".c-required").value||0),ce_hours_completed:Number(r.querySelector(".c-completed").value||0)}));if(credentials.some(c=>!c.credential_name||!c.expiration_date)){alert("Each credential needs a name and expiration date.");return;}let employeeId=id;if(id){const {error}=await client.from("employees").update(record).eq("id",id).eq("company_id",companyId);if(error){alert("Could not update employee: "+error.message);return;}const old=employees.find(x=>x.id===id)?.credentials||[];const {error:delErr}=await client.from("credentials").delete().eq("employee_id",id).eq("company_id",companyId);if(delErr){alert("Employee saved, but old credentials could not be replaced: "+delErr.message);return;}}else{const {data,error}=await client.from("employees").insert(record).select("id").single();if(error){alert("Could not add employee: "+error.message);return;}employeeId=data.id;}const rows=credentials.map(c=>({...c,company_id:companyId,employee_id:employeeId}));const {error:credErr}=await client.from("credentials").insert(rows);if(credErr){alert("Employee saved, but credentials could not be saved: "+credErr.message);await loadWorkspace();return;}closeDialog();await loadWorkspace();}
+  async function removeEmployee(id){const emp=employees.find(x=>x.id===id);if(!emp||!confirm("Remove "+emp.full_name+" and all of their credentials?"))return;const {error}=await client.from("employees").delete().eq("id",id).eq("company_id",companyId);if(error){alert("Could not remove employee: "+error.message);return;}await loadWorkspace();}
+  $("authForm").addEventListener("submit",async e=>{e.preventDefault();if(!client){message("authMessage","Add your Supabase project URL and publishable key to supabase-config.js first.",true);return;}const email=$("authEmail").value.trim(),password=$("authPassword").value;message("authMessage","Working...");let result;if(authMode==="signup")result=await client.auth.signUp({email,password});else result=await client.auth.signInWithPassword({email,password});if(result.error){message("authMessage",result.error.message,true);return;}if(authMode==="signup"&&!result.data.session){message("authMessage","Account created. Check your email to confirm it, then return here and sign in.");return;}user=result.data.user;setSignedIn(true);await loadWorkspace();});
+  document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authMode;document.querySelectorAll("[data-auth-mode]").forEach(x=>x.classList.toggle("active",x===b));$("authSubmit").textContent=authMode==="signup"?"Create account":"Sign in";$("authPassword").autocomplete=authMode==="signup"?"new-password":"current-password";message("authMessage","");}));
+  $("companyForm").addEventListener("submit",async e=>{e.preventDefault();const name=$("companyName").value.trim();message("companyMessage","Creating workspace...");const {data,error}=await client.rpc("create_company_for_current_user",{company_name:name});if(error){message("companyMessage",error.message,true);return;}companyId=data;message("companyMessage","Company created.");await loadWorkspace();});
+  $("signOutBtn").addEventListener("click",async()=>{await client.auth.signOut();user=null;showAuth();});
+  $("addEmployeeBtn").addEventListener("click",()=>{if(companyId)openDialog();});
+  $("addCredentialBtn").addEventListener("click",()=>addCredentialRow());
+  $("closeDialog").addEventListener("click",closeDialog);$("cancelDialog").addEventListener("click",closeDialog);dialog.addEventListener("click",e=>{if(e.target===dialog)closeDialog();});
+  $("employeeSearch").addEventListener("input",render);form.addEventListener("submit",saveEmployee);
+  $("employeeList").addEventListener("click",e=>{const edit=e.target.closest("[data-edit]");if(edit){const emp=employees.find(x=>x.id===edit.dataset.edit);if(emp)openDialog(emp);return;}const del=e.target.closest("[data-delete]");if(del)removeEmployee(del.dataset.delete);});
+  document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("hidden",p.id!==btn.dataset.tab));}));
+  if(!ready){showAuth();return;}
+  client.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;setSignedIn(true);await loadWorkspace();}else showAuth();});
+  client.auth.onAuthStateChange((_event,session)=>{if(session){user=session.user;}else if(user){user=null;showAuth();}});
 })();

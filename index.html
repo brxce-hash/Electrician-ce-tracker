@@ -3,43 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TradeTrack | Electrician CE & Credential Tracker</title>
-<meta name="description" content="Track electrical employee credentials, CE hours and renewal dates. Includes a free individual CE calculator.">
+<title>TradeTrack | Contractor Compliance</title>
+<meta name="description" content="Track employee licenses, certifications, continuing education and renewal dates.">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main class="app-shell">
 <header class="topbar">
   <a class="brand" href="/" aria-label="TradeTrack home"><span class="brand-mark">T</span><span>TradeTrack<small>CONTRACTOR COMPLIANCE</small></span></a>
-  <span class="demo-pill">LOCAL DEMO</span>
+  <div class="account-actions"><span id="accountLabel" class="demo-pill">NOT SIGNED IN</span><button id="signOutBtn" class="quiet-btn hidden" type="button">Sign out</button></div>
 </header>
 <section class="intro">
   <div><p class="eyebrow">WORKFORCE CREDENTIALS, MADE SIMPLE</p><h1>Keep your crew's credentials on track.</h1>
-  <p class="lead">A simple workspace for employee licenses, continuing education and renewal dates. Start with the demo dashboard below, or use the original individual CE calculator.</p></div>
+  <p class="lead">A shared workspace for employee licenses, continuing education and renewal dates. Your original individual CE calculator is still available below.</p></div>
 </section>
+
+<section id="authSection" class="auth-layout">
+  <div class="auth-copy"><p class="eyebrow">YOUR COMPANY WORKSPACE</p><h2>Sign in to TradeTrack</h2><p class="muted">Create an account to set up your company workspace, or sign in to access an existing one.</p></div>
+  <form id="authForm" class="auth-card">
+    <div class="auth-tabs"><button type="button" class="auth-tab active" data-auth-mode="login">Sign in</button><button type="button" class="auth-tab" data-auth-mode="signup">Create account</button></div>
+    <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@company.com"></label>
+    <label>Password<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label>
+    <button id="authSubmit" type="submit" class="primary-btn">Sign in</button>
+    <p id="authMessage" class="form-message" role="status"></p>
+  </form>
+</section>
+
+<section id="companySetup" class="auth-layout hidden">
+  <div class="auth-copy"><p class="eyebrow">ONE-TIME SETUP</p><h2>Create your company workspace</h2><p class="muted">Your account is signed in, but it isn't linked to a company yet.</p></div>
+  <form id="companyForm" class="auth-card">
+    <label>Company name<input id="companyName" maxlength="120" required placeholder="e.g. North Shore Electric"></label>
+    <button type="submit" class="primary-btn">Create company workspace</button>
+    <p id="companyMessage" class="form-message" role="status"></p>
+  </form>
+</section>
+
 <nav class="tabs" aria-label="Main sections">
   <button class="tab active" type="button" data-tab="dashboard">Company dashboard</button>
   <button class="tab" type="button" data-tab="calculator">Individual CE calculator</button>
 </nav>
 <section id="dashboard" class="tab-panel">
-  <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Employee credentials</h2><p class="muted">Add sample employees and track their credential dates in this browser.</p></div><button id="addEmployeeBtn" type="button" class="primary-btn">＋ Add employee</button></div>
-  <div class="notice"><strong>Prototype note:</strong> This first version saves demo records in this browser only. It has no accounts, shared company database, or secure document storage. Use fictional information only.</div>
+  <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Employee credentials</h2><p class="muted">Company records are stored in your Supabase database.</p></div><button id="addEmployeeBtn" type="button" class="primary-btn">＋ Add employee</button></div>
+  <div id="dashboardNotice" class="notice">Sign in to load your company's employee records.</div>
   <div class="stats-grid">
-    <article class="stat-card"><span>Total employees</span><strong id="totalEmployees">0</strong><small>In this demo workspace</small></article>
+    <article class="stat-card"><span>Total employees</span><strong id="totalEmployees">0</strong><small>In your company workspace</small></article>
     <article class="stat-card"><span>Current credentials</span><strong id="currentCredentials" class="green">0</strong><small>Not due within 30 days</small></article>
     <article class="stat-card"><span>Expiring soon</span><strong id="expiringCredentials" class="amber">0</strong><small>Due within 30 days</small></article>
     <article class="stat-card"><span>Expired</span><strong id="expiredCredentials" class="red">0</strong><small>Past the recorded date</small></article>
   </div>
   <div class="toolbar"><h3>Team roster</h3><label class="search-wrap"><span>⌕</span><input id="employeeSearch" type="search" placeholder="Search employees" aria-label="Search employees"></label></div>
-  <div id="employeeList" class="employee-list" aria-live="polite"></div>
-  <p class="fine-print">Status is calculated from the expiration date you enter. TradeTrack does not verify credentials or determine legal eligibility.</p>
+  <div id="employeeList" class="employee-list" aria-live="polite"><div class="empty-state">Sign in to view your roster.</div></div>
+  <p class="fine-print">Status is calculated from the expiration date entered. TradeTrack does not verify credentials or determine legal eligibility.</p>
 </section>
 <section id="calculator" class="tab-panel hidden">
-  <div class="section-heading"><div><p class="eyebrow">FREE INDIVIDUAL TOOL</p><h2>Electrician CE calculator</h2><p class="muted">The original California and Texas calculator is preserved below.</p></div></div>
+  <div class="section-heading"><div><p class="eyebrow">FREE INDIVIDUAL TOOL</p><h2>Electrician CE calculator</h2><p class="muted">Your original California and Texas calculator is preserved.</p></div></div>
   <form id="f">
-    <label>State
-      <select id="state"><option value="CA">California (DIR electrician certification)</option><option value="TX">Texas (TDLR electrician license)</option></select>
-    </label>
+    <label>State<select id="state"><option value="CA">California (DIR electrician certification)</option><option value="TX">Texas (TDLR electrician license)</option></select></label>
     <label>Expiration date on your card or license<input id="exp" type="date" required></label>
     <label>CE hours finished this cycle <small id="hint"></small><input id="done" type="number" min="0" step="0.5" value="0" required inputmode="decimal"></label>
     <label id="workrow">Hours worked in the industry in the past 3 years <small>Optional. California only.</small><input id="work" type="number" min="0" step="1" inputmode="numeric"></label>
@@ -49,22 +68,25 @@
   <article class="rules-card"><h3>Rules by state</h3><p>Read the CE rules and official sources for each state currently covered.</p><div class="states"><a href="/california">California</a><a href="/texas">Texas</a></div></article>
 </section>
 <section class="feedback-card"><div><p class="eyebrow">HELP SHAPE TRADETRACK</p><h2>Need another state or a feature for your crew?</h2><p>Tell us what would make credential tracking easier for your business.</p></div><a class="secondary-link" href="https://forms.gle/9B8QsBpoSuxRTqqcA" target="_blank" rel="noopener">Request a feature ↗</a></section>
-<footer><p>Your calculator entries and demo roster stay in your browser. This prototype does not send them to a server. Do not enter real employee personal information.</p><p>For information only, not legal advice. Rules change, so confirm requirements with your state agency before relying on them. TradeTrack is not affiliated with any state agency.</p></footer>
+<footer><p>Company employee and credential records are stored in Supabase and protected by database access policies. Do not enter sensitive personal information or upload identity documents.</p><p>For information only, not legal advice. Rules change, so confirm requirements with your state agency before relying on them. TradeTrack is not affiliated with any state agency.</p></footer>
 </main>
+
 <div id="employeeDialog" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
   <form id="employeeForm" class="dialog-card">
     <div class="dialog-heading"><div><p class="eyebrow">TEAM ROSTER</p><h2 id="dialogTitle">Add employee</h2></div><button type="button" id="closeDialog" class="icon-btn" aria-label="Close">×</button></div>
     <input type="hidden" id="editingId">
     <label>Employee name<input id="employeeName" maxlength="80" required placeholder="e.g. Jordan Lee"></label>
     <label>Job title <small>Optional</small><input id="employeeRole" maxlength="80" placeholder="e.g. Journeyman electrician"></label>
-    <div class="form-divider"><span>Credential record</span></div>
-    <label>Credential or training name<input id="credentialName" maxlength="100" required placeholder="e.g. Electrical license"></label>
-    <div class="two-col"><label>State / issuer<input id="credentialIssuer" maxlength="80" placeholder="e.g. California DIR"></label><label>Expiration date<input id="credentialExpiry" type="date" required></label></div>
-    <label>CE hours completed <small>Optional</small><input id="credentialHours" type="number" min="0" step="0.5" placeholder="e.g. 12"></label>
-    <p class="form-hint">This prototype stores the information in your current browser only. Do not enter real employee data.</p>
+    <label>Email <small>Optional</small><input id="employeeEmail" type="email" maxlength="160" placeholder="employee@company.com"></label>
+    <div class="form-divider"><span>Credentials</span></div>
+    <div id="credentialEditor" class="credential-editor"></div>
+    <button type="button" id="addCredentialBtn" class="quiet-btn add-credential-btn">＋ Add another credential</button>
+    <p class="form-hint">Only enter information you are authorized to store. Do not upload documents or enter sensitive identity information.</p>
     <div class="dialog-actions"><button type="button" id="cancelDialog" class="quiet-btn">Cancel</button><button type="submit" class="primary-btn">Save employee</button></div>
   </form>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/supabase-config.js"></script>
 <script src="/app.js"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"b5b20c128dff410cbb50282fc27e48d3"}'></script>
 </body>
