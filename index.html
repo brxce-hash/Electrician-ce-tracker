@@ -51,6 +51,10 @@
     <article class="stat-card"><span>Expiring soon</span><strong id="expiringCredentials" class="amber">0</strong><small>Due within 30 days</small></article>
     <article class="stat-card"><span>Expired</span><strong id="expiredCredentials" class="red">0</strong><small>Past the recorded date</small></article>
   </div>
+  <section class="reminders-panel" aria-labelledby="remindersTitle">
+    <div class="toolbar"><h3 id="remindersTitle">Renewal alerts</h3><span class="muted">Based on saved expiration dates</span></div>
+    <div id="renewalAlerts" class="renewal-alerts" aria-live="polite"><p class="muted">Sign in to view renewal alerts.</p></div>
+  </section>
   <div class="toolbar"><h3>Team roster</h3><label class="search-wrap"><span>⌕</span><input id="employeeSearch" type="search" placeholder="Search employees" aria-label="Search employees"></label></div>
   <div id="employeeList" class="employee-list" aria-live="polite"><div class="empty-state">Sign in to view your roster.</div></div>
   <p class="fine-print">Status is calculated from the expiration date entered. TradeTrack does not verify credentials or determine legal eligibility.</p>
